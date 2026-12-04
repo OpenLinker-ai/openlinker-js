@@ -15,6 +15,11 @@
   can be synced and are skipped on Windows. A new test simulates win32 on every
   platform and checks that recovery, replay and cleanup never open or sync a
   directory there. Production behaviour is unchanged.
+- Update the Undici 6.x minimum and lockfile to the patched 6.29.1 release
+  (GHSA-2m5v-pch6-74hx, GHSA-qrxm-fqhp-jwvm, GHSA-9fm3-97px-rjf6,
+  GHSA-4qv8-2p9j-2685, GHSA-xjj6-f33q-929c) and the ws 8.x minimum and
+  lockfile to the patched 8.23.1 release (GHSA-37g9-w4hg-h9qr). The public API
+  is unchanged.
 
 ## v0.2.0 — 2026-10-04
 
