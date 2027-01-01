@@ -31,6 +31,7 @@ import type {
   ListRunChildrenResponse,
   ListRunEventsParams,
   ListRunEventsResponse,
+  ListSharedAgentsResponse,
   MarketListResponse,
   PlatformRunCallbackConfig,
   RegisterAgentViaTokenRequest,
@@ -250,6 +251,16 @@ export class OpenLinkerClient {
       query.set("tags", params.tags.filter(Boolean).join(","));
     }
     return this.request("GET", "/agents", undefined, options, query);
+  }
+
+  async listSharedAgents(options: RequestOptions = {}): Promise<ListSharedAgentsResponse> {
+    const result = await this.request<ListSharedAgentsResponse>(
+      "GET", "/collaboration/shared-agents", undefined, options,
+    );
+    if (result.items.some((item) => !Number.isSafeInteger(item.grant_version))) {
+      throw new RangeError("Shared Agent grant_version must be a safe integer");
+    }
+    return result;
   }
 
   async getAgent(

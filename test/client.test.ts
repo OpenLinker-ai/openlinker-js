@@ -21,7 +21,9 @@ import {
 } from "../dist/index.js";
 import type {
   A2AStreamEvent,
+  ListSharedAgentsResponse,
   OpenLinkerClientOptions,
+  SharedAgent,
   StreamRunEvent,
 } from "../dist/index.js";
 
@@ -96,6 +98,74 @@ test("listAgents builds Core API URL and authorization header", async () => {
   const headers = new Headers(call.init.headers);
   assert.equal(headers.get("authorization"), "Bearer ol_user_test");
   assert.equal(headers.get("x-openlinker-sdk"), "@openlinker/sdk/0.2.0");
+});
+
+test("listSharedAgents reads the user's grants and keeps optional connection state", async () => {
+  const signal = new AbortController().signal;
+  const items: SharedAgent[] = [
+    {
+      id: "agent-1", slug: "editor", name: "Editor", description: "Review",
+      role: "manager", connection_mode: "runtime", grant_id: "grant-1",
+      grant_version: 4294967297, can_run: false, connection_status: "missing_feature",
+    },
+    {
+      id: "agent-2", slug: "writer", name: "Writer", description: "",
+      role: "caller", connection_mode: "direct_http", grant_id: "grant-2",
+      grant_version: 2, can_run: true,
+    },
+  ];
+  let calls = 0;
+  const client = new OpenLinkerClient({
+    baseUrl: "https://core.example.com/api/v1",
+    userToken: async () => "ol_user_test",
+    fetch: async (url, init) => {
+      calls++;
+      assert.equal(String(url), "https://core.example.com/api/v1/collaboration/shared-agents");
+      assert.equal(init?.method, "GET");
+      assert.equal(init?.body, undefined);
+      assert.equal(init?.signal, signal);
+      const headers = new Headers(init?.headers);
+      assert.equal(headers.get("authorization"), "Bearer ol_user_test");
+      assert.equal(headers.get("x-request-id"), "shared-list");
+      return jsonResponse({ items });
+    },
+  });
+
+  const response: ListSharedAgentsResponse = await client.listSharedAgents({
+    signal, headers: { "x-request-id": "shared-list" },
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(response, { items });
+});
+
+test("listSharedAgents distinguishes an empty list from a hidden resource", async () => {
+  let calls = 0;
+  const client = new OpenLinkerClient({
+    baseUrl: "https://core.example.com",
+    userToken: "ol_user_test",
+    fetch: async () => ++calls === 1
+      ? jsonResponse({ items: [] })
+      : jsonResponse({ error: { code: "NOT_FOUND", message: "resource unavailable" } }, { status: 404 }),
+  });
+  assert.deepEqual(await client.listSharedAgents(), { items: [] });
+  await assert.rejects(client.listSharedAgents(), (error) => {
+    assert.ok(error instanceof OpenLinkerError);
+    assert.equal(error.status, 404);
+    assert.equal(error.code, "NOT_FOUND");
+    return true;
+  });
+  assert.equal(calls, 2);
+});
+
+test("listSharedAgents never returns a rounded grant version", async () => {
+  const client = new OpenLinkerClient({
+    baseUrl: "https://core.example.com",
+    userToken: "ol_user_test",
+    fetch: async () => new Response('{"items":[{"grant_version":9007199254740993}]}', {
+      headers: { "content-type": "application/json" },
+    }),
+  });
+  await assert.rejects(client.listSharedAgents(), /grant_version/);
 });
 
 test("client rejects agent token and points callers to runtime entry", () => {

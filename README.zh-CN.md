@@ -92,6 +92,26 @@ await openlinker.streamRunEvents(run.run_id, {
 
 浏览器代码不要直接暴露高权限 token。需要时使用低权限 token 或服务端代理。
 
+## 与我共享的 Agent
+
+在支持协作的 Core 实例上，使用具有 `agents:read` 权限的 User Token。Core 只返回
+仍然生效且编号、版本均与 Token 签发快照一致的授权。要查看后来新增的授权，需要重新签发 Token。
+
+```ts
+const shared = await openlinker.listSharedAgents();
+for (const agent of shared.items) {
+  console.log(agent.id, agent.role, agent.can_run);
+}
+```
+
+`listSharedAgents(options?)` 接受通用的 `RequestOptions`，请求
+`GET /api/v1/collaboration/shared-agents`。返回的 `ListSharedAgentsResponse`
+不分页，每个 `SharedAgent` 包含角色（`caller` 或 `manager`）、`grant_id`、
+`grant_version` 和可选的 `connection_status`。私有 Runtime Agent 的 `missing_feature`
+表示已在线，但缺少 `collab_callers.v1`。当授权版本超出 JavaScript 的安全整数
+范围时，SDK 抛出 `RangeError`。Core 单独返回 `can_run`。通过协作授权运行私有
+Agent 还需同时具备 `agents:run` 和 `shared-agents:run`。
+
 ## 可靠创建 Run
 
 `runAgent` 和 `startAgentRun` 每次创建 Run 都会发送 `Idempotency-Key`。一次业务操作只用
@@ -299,6 +319,7 @@ extended card 和 Push Notification Config 方法。
 应用侧调用：
 
 - `listAgents`
+- `listSharedAgents`
 - `getAgent`
 - `getAgentCard`
 - `runAgent`

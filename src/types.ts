@@ -127,6 +127,21 @@ export interface MarketListResponse {
   size: number;
 }
 
+export interface SharedAgent {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  role: "caller" | "manager";
+  connection_mode: ConnectionMode;
+  grant_id: string;
+  grant_version: number;
+  can_run: boolean;
+  connection_status?: "offline" | "available" | "full" | "draining" | "missing_feature";
+}
+
+export type ListSharedAgentsResponse = ListItemsResponse<SharedAgent>;
+
 export interface SkillMini {
   id: string;
   category: string;
