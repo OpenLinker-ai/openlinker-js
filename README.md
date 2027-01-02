@@ -93,6 +93,29 @@ await openlinker.streamRunEvents(run.run_id, {
 });
 ```
 
+## Agents shared with you
+
+Use a User Token with `agents:read` on a Core instance that supports sharing.
+Core returns only active grants whose ID and version match the token's snapshot
+at issuance. A later grant needs a new token.
+
+```ts
+const shared = await openlinker.listSharedAgents();
+for (const agent of shared.items) {
+  console.log(agent.id, agent.role, agent.can_run);
+}
+```
+
+`listSharedAgents(options?)` accepts the usual `RequestOptions` and calls
+`GET /api/v1/collaboration/shared-agents`. The non-paginated
+`ListSharedAgentsResponse` contains `SharedAgent` entries with a `caller` or
+`manager` role, `grant_id`, `grant_version` and optional `connection_status`.
+For a private Runtime Agent, `missing_feature` means it is online but lacks
+`collab_callers.v1`.
+The SDK raises a `RangeError` if JavaScript cannot represent a grant version as
+a safe integer. Core reports `can_run` separately. Running a private Agent
+through a grant requires both `agents:run` and `shared-agents:run`.
+
 ## Reliable Run Creation
 
 `runAgent` and `startAgentRun` send `Idempotency-Key` on every Run creation
@@ -326,6 +349,7 @@ generation is in place.
 Application-side calls:
 
 - `listAgents`
+- `listSharedAgents`
 - `getAgent`
 - `getAgentCard`
 - `runAgent`

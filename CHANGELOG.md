@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `OpenLinkerClient.listSharedAgents()`, `SharedAgent` and
+  `ListSharedAgentsResponse` to the default entry for User Token reads of
+  active grants, run eligibility and optional connection status.
+
 - `ensureAgent` with the default `EnvRegistrationStore` records a pending
   registration before redeeming a pending Agent Token, so a crash or lost
   response after Core committed can be retried with the same token instead of
